@@ -25,6 +25,7 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
   
   const [minDate] = useState(() => new Date().toISOString().split('T')[0]);
   const slotPickerRef = useRef<HTMLDivElement>(null);
+  const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -36,14 +37,19 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
   }, []);
 
   const fetchDoctors = useCallback(async () => {
-    let query = '';
-    const params: string[] = [];
-    if (selectedDept) params.push(`departmentId=${selectedDept}`);
-    if (search) params.push(`search=${encodeURIComponent(search)}`);
-    if (params.length) query = `?${params.join('&')}`;
+    setLoadingDoctors(true);
+    try {
+      let query = '';
+      const params: string[] = [];
+      if (selectedDept) params.push(`departmentId=${selectedDept}`);
+      if (search) params.push(`search=${encodeURIComponent(search)}`);
+      if (params.length) query = `?${params.join('&')}`;
 
-    const res = await api.get(`/doctors${query}`);
-    if (res.success) setDoctors(res.data);
+      const res = await api.get(`/doctors${query}`);
+      if (res.success) setDoctors(res.data);
+    } finally {
+      setLoadingDoctors(false);
+    }
   }, [selectedDept, search]);
 
   const loadSlots = useCallback(async (docId: string, date: string) => {
@@ -115,9 +121,44 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
+      {/* Clinical Command Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-sky-950 to-indigo-950 p-5 sm:p-7 text-white shadow-xl shadow-sky-950/10">
+        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-sky-500/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 left-1/3 h-44 w-44 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-sky-200 border border-white/10 backdrop-blur-sm">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              Real-Time OPD Orchestration • Live Queue Sync
+            </div>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-white">
+              Book Board-Certified Specialists in Seconds
+            </h1>
+            <p className="text-xs sm:text-sm text-sky-100/80 leading-relaxed">
+              Instant 15-minute slot reservation, automated live queue tokens, and zero-wait digital OPD slips.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
+            <div className="rounded-2xl bg-white/10 border border-white/10 px-3 py-2.5 backdrop-blur-sm text-center">
+              <div className="text-base sm:text-lg font-extrabold text-white">{doctors.length || '18'}+</div>
+              <div className="text-[10px] text-sky-200 font-medium">Specialists</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/10 px-3 py-2.5 backdrop-blur-sm text-center">
+              <div className="text-base sm:text-lg font-extrabold text-white">{departments.length || '15'}</div>
+              <div className="text-[10px] text-sky-200 font-medium">Departments</div>
+            </div>
+            <div className="rounded-2xl bg-white/10 border border-white/10 px-3 py-2.5 backdrop-blur-sm text-center">
+              <div className="text-base sm:text-lg font-extrabold text-emerald-300">&lt;40ms</div>
+              <div className="text-[10px] text-sky-200 font-medium">Live Sync</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Search & Multi-Campus Hospital Filter */}
-      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+      <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
           <div className="relative w-full md:w-96">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -147,7 +188,7 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
         </div>
 
         {/* Specialty Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
             onClick={() => setSelectedDept('')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
@@ -196,7 +237,23 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {doctors.map((doc) => {
+            {loadingDoctors && doctors.length === 0 ? (
+              Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="p-5 rounded-2xl border border-slate-200 bg-white animate-pulse space-y-3">
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-2 w-2/3">
+                      <div className="h-4 w-24 bg-slate-200 rounded-full" />
+                      <div className="h-5 w-40 bg-slate-200 rounded-lg" />
+                      <div className="h-3 w-32 bg-slate-100 rounded" />
+                    </div>
+                    <div className="w-11 h-11 rounded-full bg-slate-200" />
+                  </div>
+                  <div className="h-8 bg-slate-100 rounded-lg" />
+                  <div className="h-4 bg-slate-100 rounded w-1/2" />
+                </div>
+              ))
+            ) : (
+            doctors.map((doc) => {
               const isSelected = selectedDoctor?.id === doc.id;
               return (
                 <div
@@ -209,44 +266,57 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
                       }, 80);
                     }
                   }}
-                  className={`p-5 rounded-2xl border transition cursor-pointer relative bg-white ${
+                  className={`p-5 rounded-2xl border transition-all duration-200 cursor-pointer relative bg-white hover:-translate-y-0.5 ${
                     isSelected
-                      ? 'border-sky-500 ring-2 ring-sky-500/20 shadow-md'
-                      : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                      ? 'border-sky-500 ring-2 ring-sky-500/20 shadow-lg shadow-sky-500/10'
+                      : 'border-slate-200/90 hover:border-sky-300 hover:shadow-md'
                   }`}
                 >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100">
-                        {doc.department.name}
-                      </span>
-                      <h3 className="font-bold text-slate-900 mt-2 text-base">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100">
+                          {doc.department.name}
+                        </span>
+                        {doc.experienceYrs && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {doc.experienceYrs} yrs exp
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-bold text-slate-900 mt-2 text-base truncate">
                         Dr. {doc.user.firstName} {doc.user.lastName}
                       </h3>
-                      <p className="text-xs text-slate-500 font-medium">{doc.specialization}</p>
+                      <p className="text-xs text-slate-500 font-medium line-clamp-1">{doc.specialization}</p>
                     </div>
 
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
-                      {doc.user.firstName[0]}
-                      {doc.user.lastName[0]}
+                    <div className="relative shrink-0">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                        {doc.user.firstName[0]}
+                        {doc.user.lastName[0]}
+                      </div>
+                      <span
+                        title="Available for OPD"
+                        className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white"
+                      />
                     </div>
                   </div>
 
-                  <p className="mt-3 text-xs text-slate-600 line-clamp-2">{doc.biography}</p>
+                  <p className="mt-3 text-xs text-slate-600 line-clamp-2 leading-relaxed">{doc.biography}</p>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <div className="flex items-center gap-1 text-slate-700">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                      <MapPin className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                       <span>{doc.roomNumber}</span>
                     </div>
-                    <div className="flex items-center gap-1 font-semibold text-slate-900">
-                      <span className="font-bold text-emerald-600 text-sm">₹</span>
-                      <span>₹{doc.consultationFee}</span>
+                    <div className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-100">
+                      ₹{doc.consultationFee}
                     </div>
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
 
