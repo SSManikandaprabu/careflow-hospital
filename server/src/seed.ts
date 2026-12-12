@@ -332,6 +332,41 @@ async function main() {
     }
   }
 
+  // Ensure Demo Patient (john.doe@gmail.com) and Admin (admin@careflow.com) exist
+  await prisma.user.upsert({
+    where: { email: 'john.doe@gmail.com' },
+    update: {},
+    create: {
+      email: 'john.doe@gmail.com',
+      passwordHash,
+      firstName: 'John',
+      lastName: 'Doe',
+      phone: '+1 (555) 987-6543',
+      role: 'PATIENT',
+      patientProfile: {
+        create: {
+          gender: 'MALE',
+          bloodGroup: 'O+',
+          emergencyContact: '+1 (555) 987-0000',
+          medicalAlerts: 'Penicillin allergy, mild hypertension',
+        },
+      },
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: 'admin@careflow.com' },
+    update: {},
+    create: {
+      email: 'admin@careflow.com',
+      passwordHash,
+      firstName: 'Sarah',
+      lastName: 'Jenkins',
+      phone: '+1 (555) 100-0001',
+      role: 'ADMIN',
+    },
+  });
+
   console.log(`✅ Successfully seeded ${doctorsData.length} multi-specialty doctors across ${departmentsData.length} hospital departments!`);
 }
 
