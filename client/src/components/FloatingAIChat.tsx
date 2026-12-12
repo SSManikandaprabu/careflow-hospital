@@ -59,7 +59,6 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
   useEffect(() => {
     if (isOpen) {
       scrollToBottom();
-      setUnreadCount(0);
     }
   }, [messages, isOpen]);
 
@@ -75,9 +74,8 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
   ];
 
   // Advanced Clinical Diagnostic Knowledge Engine
-  const advancedClinicalInference = (query: string): ChatMessage => {
+  const advancedClinicalInference = (query: string, now: number, time: string): ChatMessage => {
     const q = query.toLowerCase();
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     // 1. STROKE / CEREBROVASCULAR ACCIDENT (FAST PROTOCOL)
     if (
@@ -88,7 +86,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       (q.includes('arm') && q.includes('weakness'))
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'CRITICAL ALERT: Your symptoms match the BE-FAST acute stroke algorithm (unilateral facial paresis, speech dysarthria, motor deficit). This is a time-critical neurological emergency where every minute preserves brain tissue.',
         timestamp: time,
@@ -116,7 +114,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       (q.includes('left') && (q.includes('arm') || q.includes('jaw')))
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'Clinical analysis indicates acute myocardial ischemia or unstable angina. The presence of radiation and diaphoresis (cold sweats) strongly signals coronary hypoperfusion requiring urgent rule-out.',
         timestamp: time,
@@ -146,7 +144,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
     ) {
       const isHypoxic = q.includes('92') || q.includes('90') || q.includes('8') || q.includes('breathless');
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'Differential diagnosis flags acute reactive bronchospasm, asthma exacerbation, or interstitial pulmonary parenchymal involvement. Oxygenation saturation must be vigilantly monitored.',
         timestamp: time,
@@ -174,7 +172,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       q.includes('photophobia')
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'Findings align with classical migraine with visual aura (scintillating scotoma) or trigeminal autonomic cephalalgia. Intracranial vascular spasms often precede the throbbing hemicrania.',
         timestamp: time,
@@ -203,7 +201,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       q.includes('cartilage')
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'The presence of articular crepitus, pain during eccentric loading (stair descent), and joint line tenderness points to degenerative knee osteoarthritis (Kellgren-Lawrence Grade II-III) or meniscal tear.',
         timestamp: time,
@@ -232,7 +230,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       q.includes('stomach')
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'Symptom constellation indicates chronic Gastroesophageal Reflux Disease (GERD) with reflux esophagitis or Helicobacter pylori-associated gastritis with impaired gastric emptying.',
         timestamp: time,
@@ -261,7 +259,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       q.includes('hba1c')
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'Osmotic polyuria, polydipsia, and marked weight loss in the presence of random blood sugar > 200 mg/dL represents frank secondary insulin deficiency or uncontrolled Type 2 Diabetes Mellitus.',
         timestamp: time,
@@ -290,7 +288,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       q.includes('itch')
     ) {
       return {
-        id: `ai-${Date.now()}`,
+        id: `ai-${now}`,
         sender: 'ai',
         text: 'Erythematous plaques with distinct micaceous silvery scales on extensor surfaces (elbows, knees) are pathognomonic for Chronic Plaque Psoriasis (Psoriasis vulgaris).',
         timestamp: time,
@@ -310,7 +308,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
 
     // DEFAULT: GENERAL INTERNAL MEDICINE
     return {
-      id: `ai-${Date.now()}`,
+      id: `ai-${now}`,
       sender: 'ai',
       text: 'Your reported clinical symptoms suggest a systemic medical state requiring a comprehensive multisystem physical exam, core metabolic profile, and vital triage.',
       timestamp: time,
@@ -332,10 +330,11 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
     const text = presetQuery || input;
     if (!text.trim()) return;
 
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const now = Date.now();
+    const time = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const userMsg: ChatMessage = {
-      id: `usr-${Date.now()}`,
+      id: `usr-${now}`,
       sender: 'user',
       text: text.trim(),
       timestamp: time,
@@ -346,7 +345,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
     setIsTyping(true);
 
     setTimeout(() => {
-      const inference = advancedClinicalInference(text);
+      const inference = advancedClinicalInference(text, now + 1, time);
       setMessages((prev) => [...prev, inference]);
       setIsTyping(false);
     }, 700);
@@ -368,8 +367,11 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       {/* Floating Trigger Button */}
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-50 bg-gradient-to-r from-sky-600 via-indigo-600 to-blue-700 text-white p-4 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 border-2 border-white/20 ring-4 ring-sky-500/20"
+          onClick={() => {
+            setIsOpen(true);
+            setUnreadCount(0);
+          }}
+          className="fixed bottom-6 right-6 z-30 bg-gradient-to-r from-sky-600 via-indigo-600 to-blue-700 text-white p-4 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 border-2 border-white/20 ring-4 ring-sky-500/20"
         >
           <div className="relative">
             <Bot className="w-6 h-6 animate-pulse" />

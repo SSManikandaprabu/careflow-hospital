@@ -332,8 +332,8 @@ async function main() {
     }
   }
 
-  // Ensure Demo Patient (john.doe@gmail.com) and Admin (admin@careflow.com) exist
-  await prisma.user.upsert({
+  // Ensure Demo Patient (john.doe@gmail.com), Second Patient (priya.sharma@gmail.com), and Admin (admin@careflow.com) exist
+  const johnUser = await prisma.user.upsert({
     where: { email: 'john.doe@gmail.com' },
     update: {},
     create: {
@@ -352,6 +352,29 @@ async function main() {
         },
       },
     },
+    include: { patientProfile: true },
+  });
+
+  const priyaUser = await prisma.user.upsert({
+    where: { email: 'priya.sharma@gmail.com' },
+    update: {},
+    create: {
+      email: 'priya.sharma@gmail.com',
+      passwordHash,
+      firstName: 'Priya',
+      lastName: 'Sharma',
+      phone: '+91 98765 44321',
+      role: 'PATIENT',
+      patientProfile: {
+        create: {
+          gender: 'FEMALE',
+          bloodGroup: 'B+',
+          emergencyContact: '+91 98765 44320',
+          medicalAlerts: 'Mild seasonal asthma',
+        },
+      },
+    },
+    include: { patientProfile: true },
   });
 
   await prisma.user.upsert({
@@ -366,6 +389,71 @@ async function main() {
       role: 'ADMIN',
     },
   });
+
+  // Seed live queue appointments for Dr. Marcus Vance if none exist
+  const marcusUser = await prisma.user.findUnique({
+    where: { email: 'dr.marcus@careflow.com' },
+    include: { doctorProfile: true },
+  });
+
+  if (marcusUser?.doctorProfile && johnUser.patientProfile && priyaUser.patientProfile) {
+    const existingMarcusCount = await prisma.appointment.count({
+      where: { doctorId: marcusUser.doctorProfile.id },
+    });
+
+    if (existingMarcusCount === 0) {
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+
+      await prisma.appointment.create({
+        data: {
+          appointmentNumber: 'APT-DEMO-CARD-01',
+          patientId: johnUser.patientProfile.id,
+          doctorId: marcusUser.doctorProfile.id,
+          appointmentDate: today,
+          startTime: '09:30',
+          endTime: '09:45',
+          status: 'CHECKED_IN',
+          reason: 'Routine ECG & blood pressure follow-up',
+          symptoms: 'Mild exertional dyspnea over 3 days',
+          consultationType: 'IN_PERSON',
+          queueToken: {
+            create: {
+              tokenNumber: 'CAR-01',
+              sequenceOrder: 1,
+              queueDate: today,
+              status: 'WAITING',
+              estimatedWaitMinutes: 0,
+            },
+          },
+        },
+      });
+
+      await prisma.appointment.create({
+        data: {
+          appointmentNumber: 'APT-DEMO-CARD-02',
+          patientId: priyaUser.patientProfile.id,
+          doctorId: marcusUser.doctorProfile.id,
+          appointmentDate: today,
+          startTime: '10:00',
+          endTime: '10:15',
+          status: 'SCHEDULED',
+          reason: 'Palpitations & lipid profile review',
+          symptoms: 'Occasional resting tachycardia',
+          consultationType: 'IN_PERSON',
+          queueToken: {
+            create: {
+              tokenNumber: 'CAR-02',
+              sequenceOrder: 2,
+              queueDate: today,
+              status: 'WAITING',
+              estimatedWaitMinutes: 15,
+            },
+          },
+        },
+      });
+    }
+  }
 
   console.log(`✅ Successfully seeded ${doctorsData.length} multi-specialty doctors across ${departmentsData.length} hospital departments!`);
 }

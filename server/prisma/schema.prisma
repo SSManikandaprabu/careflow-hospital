@@ -170,3 +170,46 @@ model AuditLog {
 
   @@map("audit_logs")
 }
+
+model PharmacyOrder {
+  id          String   @id @default(uuid())
+  tokenNumber String   @unique
+  patientName String
+  doctorName  String
+  itemsJson   String
+  totalAmount Float
+  status      String   @default("DISPENSED")
+  dispensedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@map("pharmacy_orders")
+}
+
+model LabOrder {
+  id          String   @id @default(uuid())
+  orderNumber String   @unique
+  patientName String
+  bookingDate String
+  testsJson   String
+  totalAmount Float
+  status      String   @default("SCHEDULED")
+  createdAt   DateTime @default(now())
+
+  @@map("lab_orders")
+}
+
+model EmergencyDispatch {
+  id            String   @id @default(uuid())
+  dispatchCode  String   @unique
+  callerName    String
+  phone         String
+  location      String
+  emergencyType String
+  severity      String   @default("CRITICAL")
+  assignedUnit  String
+  etaMinutes    Int      @default(6)
+  status        String   @default("DISPATCHED")
+  createdAt     DateTime @default(now())
+
+  @@map("emergency_dispatches")
+}

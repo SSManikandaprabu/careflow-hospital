@@ -4,6 +4,14 @@ import { getDoctors, getDoctorById, getAvailableSlots } from '../controllers/doc
 import { bookAppointment, getMyAppointments, cancelAppointment, createAppointmentSchema } from '../controllers/appointmentController.js';
 import { getDoctorDailyQueue, updateQueueTokenStatus, getLiveTokenStatus } from '../controllers/queueController.js';
 import { getAdminAnalytics, createDepartment, getDepartments, saveConsultationNotes } from '../controllers/adminController.js';
+import {
+  getPharmacyOrders,
+  dispensePharmacyOrder,
+  getLabOrders,
+  createLabOrder,
+  getEmergencyDispatches,
+  createEmergencyDispatch,
+} from '../controllers/clinicalServicesController.js';
 import { authenticateToken, requireRole } from '../middlewares/auth.js';
 import { validateRequest } from '../middlewares/validate.js';
 
@@ -36,5 +44,13 @@ router.post('/consultations', authenticateToken, requireRole(['DOCTOR']), saveCo
 
 // ---------------- ADMIN ANALYTICS & ONBOARDING ----------------
 router.get('/admin/analytics', authenticateToken, requireRole(['ADMIN']), getAdminAnalytics);
+
+// ---------------- PHARMACY, DIAGNOSTICS LAB & SOS 108 ----------------
+router.get('/pharmacy/orders', getPharmacyOrders);
+router.post('/pharmacy/dispense', dispensePharmacyOrder);
+router.get('/diagnostics/orders', getLabOrders);
+router.post('/diagnostics/orders', createLabOrder);
+router.get('/emergency/dispatches', getEmergencyDispatches);
+router.post('/emergency/dispatch', createEmergencyDispatch);
 
 export default router;

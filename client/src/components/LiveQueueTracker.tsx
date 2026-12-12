@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Users, Clock, Radio, Activity, Search } from 'lucide-react';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
@@ -11,9 +11,28 @@ export const LiveQueueTracker: React.FC = () => {
   const [searchedToken, setSearchedToken] = useState<any | null>(null);
   const [error, setError] = useState<string>('');
 
+  const fetchDoctors = useCallback(async () => {
+    const res = await api.get('/doctors');
+    if (res.success && res.data.length > 0) {
+      setDoctors(res.data);
+      setSelectedDoctorId(res.data[0].id);
+    }
+  }, []);
+
+  const loadQueue = useCallback(async (docId: string) => {
+    try {
+      const res = await api.get(`/queue/doctor/${docId}`);
+      if (res.success) {
+        setQueueData(res.data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
   useEffect(() => {
     fetchDoctors();
-  }, []);
+  }, [fetchDoctors]);
 
   useEffect(() => {
     if (selectedDoctorId) {
@@ -36,26 +55,7 @@ export const LiveQueueTracker: React.FC = () => {
         socket.off('global_queue_updated', handleQueueUpdate);
       };
     }
-  }, [selectedDoctorId]);
-
-  const fetchDoctors = async () => {
-    const res = await api.get('/doctors');
-    if (res.success && res.data.length > 0) {
-      setDoctors(res.data);
-      setSelectedDoctorId(res.data[0].id);
-    }
-  };
-
-  const loadQueue = async (docId: string) => {
-    try {
-      const res = await api.get(`/queue/doctor/${docId}`);
-      if (res.success) {
-        setQueueData(res.data);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  }, [selectedDoctorId, loadQueue]);
 
   const handleLookupToken = async (e: React.FormEvent) => {
     e.preventDefault();

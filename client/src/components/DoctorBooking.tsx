@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Search, Calendar, MapPin, CheckCircle, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { api } from '../services/api';
 import { PaymentCheckoutModal } from './PaymentCheckoutModal';
@@ -23,28 +23,18 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
   const [reason, setReason] = useState('');
   const [consultationType, setConsultationType] = useState('IN_PERSON');
   
+  const [minDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
 
-  useEffect(() => {
-    fetchDepartments();
-    fetchDoctors();
-  }, [selectedDept, search]);
-
-  useEffect(() => {
-    if (selectedDoctor && selectedDate) {
-      loadSlots(selectedDoctor.id, selectedDate);
-    }
-  }, [selectedDoctor, selectedDate]);
-
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     const res = await api.get('/departments');
     if (res.success) setDepartments(res.data);
-  };
+  }, []);
 
-  const fetchDoctors = async () => {
+  const fetchDoctors = useCallback(async () => {
     let query = '';
     const params: string[] = [];
     if (selectedDept) params.push(`departmentId=${selectedDept}`);
@@ -53,9 +43,9 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
 
     const res = await api.get(`/doctors${query}`);
     if (res.success) setDoctors(res.data);
-  };
+  }, [selectedDept, search]);
 
-  const loadSlots = async (docId: string, date: string) => {
+  const loadSlots = useCallback(async (docId: string, date: string) => {
     setLoadingSlots(true);
     setSelectedSlot(null);
     try {
@@ -66,7 +56,18 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
     } finally {
       setLoadingSlots(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchDepartments();
+    fetchDoctors();
+  }, [fetchDepartments, fetchDoctors]);
+
+  useEffect(() => {
+    if (selectedDoctor && selectedDate) {
+      loadSlots(selectedDoctor.id, selectedDate);
+    }
+  }, [selectedDoctor, selectedDate, loadSlots]);
 
   const handleInitiateBooking = (e: React.FormEvent) => {
     e.preventDefault();
@@ -264,7 +265,7 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
                   <label className="text-xs font-semibold text-slate-700 block mb-1">Select Date</label>
                   <input
                     type="date"
-                    min={new Date().toISOString().split('T')[0]}
+                    min={minDate}
                     className="w-full border border-slate-200 rounded-xl p-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}

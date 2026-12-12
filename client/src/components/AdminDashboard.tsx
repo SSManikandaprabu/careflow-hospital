@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Building, Users, CalendarCheck, TrendingUp, Plus, ShieldCheck } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -15,24 +15,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ token }) => {
   const [newDeptDesc, setNewDeptDesc] = useState('');
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    loadAnalytics();
-    loadDepartments();
-  }, []);
-
-  const loadAnalytics = async () => {
+  const loadAnalytics = useCallback(async () => {
     const res = await api.get('/admin/analytics', token);
     if (res.success) {
       setAnalytics(res.data);
     }
-  };
+  }, [token]);
 
-  const loadDepartments = async () => {
+  const loadDepartments = useCallback(async () => {
     const res = await api.get('/departments');
     if (res.success) {
       setDepartments(res.data);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadAnalytics();
+    loadDepartments();
+  }, [loadAnalytics, loadDepartments]);
 
   const handleCreateDepartment = async (e: React.FormEvent) => {
     e.preventDefault();

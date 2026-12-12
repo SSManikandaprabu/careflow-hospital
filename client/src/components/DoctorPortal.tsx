@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PhoneCall, CheckCircle2, FileText, Bell, SkipForward, Download } from 'lucide-react';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
@@ -23,36 +23,7 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({ user, token }) => {
   const [savingNote, setSavingNote] = useState(false);
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    loadDoctorAppointments();
-
-    const socket = getSocket();
-    if (user.doctorProfile?.id) {
-      socket.emit('join_doctor_queue', user.doctorProfile.id);
-      socket.on('queue_updated', loadDoctorAppointments);
-    }
-
-    return () => {
-      socket.off('queue_updated', loadDoctorAppointments);
-    };
-  }, []);
-
-  const loadDoctorAppointments = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/appointments/my', token);
-      if (res.success) {
-        setAppointments(res.data);
-        if (res.data.length > 0 && !selectedAppt) {
-          selectAppointment(res.data[0]);
-        }
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const selectAppointment = (appt: any) => {
+  const selectAppointment = useCallback((appt: any) => {
     setSelectedAppt(appt);
     if (appt.consultationNote) {
       setChiefComplaint(appt.consultationNote.chiefComplaint || '');
@@ -67,7 +38,37 @@ export const DoctorPortal: React.FC<DoctorPortalProps> = ({ user, token }) => {
       setPrescription('');
       setLabOrders('');
     }
-  };
+  }, []);
+
+  const loadDoctorAppointments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/appointments/my', token);
+      if (res.success) {
+        setAppointments(res.data);
+        if (res.data.length > 0 && !selectedAppt) {
+          selectAppointment(res.data[0]);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [token, selectedAppt, selectAppointment]);
+
+  useEffect(() => {
+    loadDoctorAppointments();
+
+    const socket = getSocket();
+    if (user.doctorProfile?.id) {
+      socket.emit('join_doctor_queue', user.doctorProfile.id);
+      socket.on('queue_updated', loadDoctorAppointments);
+    }
+
+    return () => {
+      socket.off('queue_updated', loadDoctorAppointments);
+    };
+  }, [loadDoctorAppointments, user.doctorProfile?.id]);
+  // end selectAppointment
 
   const updateTokenStatus = async (tokenId: string, status: string) => {
     try {

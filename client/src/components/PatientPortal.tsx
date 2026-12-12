@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Calendar, Clock, MapPin, Download, XCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { generatePrescriptionPDF } from '../utils/prescriptionPdf';
@@ -14,11 +14,7 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({ token, onNavigateT
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string>('');
 
-  useEffect(() => {
-    loadAppointments();
-  }, []);
-
-  const loadAppointments = async () => {
+  const loadAppointments = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api.get('/appointments/my', token);
@@ -28,7 +24,11 @@ export const PatientPortal: React.FC<PatientPortalProps> = ({ token, onNavigateT
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    loadAppointments();
+  }, [loadAppointments]);
 
   const handleCancel = async (id: string) => {
     if (!confirm('Are you sure you want to cancel this appointment?')) return;

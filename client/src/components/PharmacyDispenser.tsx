@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Pill, Search, CheckCircle2, ShoppingBag, Filter, ArrowUpDown } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { generateHospitalDrugInventory, type Medication } from '../data/drugInventoryData';
+import { api } from '../services/api';
 
 export const PharmacyDispenser: React.FC = () => {
   const [searchToken, setSearchToken] = useState('CARD-01');
@@ -17,10 +18,11 @@ export const PharmacyDispenser: React.FC = () => {
   const [inventory, setInventory] = useState<Medication[]>(() => generateHospitalDrugInventory());
 
   // Current Patient Prescription to Dispense
+  const [todayLabel] = useState(() => new Date().toLocaleDateString('en-IN'));
   const currentRx = {
     patientName: 'John Doe',
     doctorName: 'Dr. Marcus Vance (Cardiology)',
-    date: new Date().toLocaleDateString('en-IN'),
+    date: todayLabel,
     tokenNumber: 'CARD-01',
     prescribedItems: [
       { name: 'Tab. Amlodipine 5mg', quantity: 30, frequency: 'Once daily after breakfast', priceINR: 65 },
@@ -32,30 +34,53 @@ export const PharmacyDispenser: React.FC = () => {
   const isDispensed = dispensedOrders.includes(currentRx.tokenNumber);
   const totalCost = currentRx.prescribedItems.reduce((acc, curr) => acc + curr.priceINR, 0);
 
+  useEffect(() => {
+    let active = true;
+    api.get('/pharmacy/orders').then((res) => {
+      if (active && res.success && Array.isArray(res.data)) {
+        setDispensedOrders(res.data.map((o: any) => o.tokenNumber));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const categories = useMemo(() => {
     const set = new Set<string>();
     inventory.forEach((m) => set.add(m.category));
     return ['ALL', ...Array.from(set)];
   }, [inventory]);
 
-  const handleDispense = () => {
-    setDispensedOrders((prev) => [...prev, currentRx.tokenNumber]);
-    setInventory((prev) =>
-      prev.map((item) => {
-        if (item.name.includes('Amlodipine') || item.name.includes('Aspirin') || item.name.includes('Pantoprazole')) {
-          return { ...item, stock: Math.max(0, item.stock - 30) };
-        }
-        return item;
-      })
-    );
+  const handleDispense = async () => {
+    try {
+      const res = await api.post('/pharmacy/dispense', {
+        tokenNumber: currentRx.tokenNumber,
+        patientName: currentRx.patientName,
+        doctorName: currentRx.doctorName,
+        items: currentRx.prescribedItems,
+        totalAmount: totalCost,
+      });
+      if (res.success) {
+        setDispensedOrders((prev) => (prev.includes(currentRx.tokenNumber) ? prev : [...prev, currentRx.tokenNumber]));
+        setInventory((prev) =>
+          prev.map((item) => {
+            if (item.name.includes('Amlodipine') || item.name.includes('Aspirin') || item.name.includes('Pantoprazole')) {
+              return { ...item, stock: Math.max(0, item.stock - 30) };
+            }
+            return item;
+          })
+        );
 
-    setMessage(`✅ Medicines successfully dispensed & inventory deducted for Token #${currentRx.tokenNumber}!`);
+        setMessage(`✅ Medicines successfully dispensed & persisted for Token #${currentRx.tokenNumber}!`);
 
-    confetti({
-      particleCount: 50,
-      spread: 50,
-      origin: { y: 0.7 },
-    });
+        confetti({
+          particleCount: 50,
+          spread: 50,
+          origin: { y: 0.7 },
+        });
+      }
+    } catch (err: any) {
+      setMessage(err.message || 'Failed to dispense prescription');
+    }
   };
 
   // Filter & Sort Logic

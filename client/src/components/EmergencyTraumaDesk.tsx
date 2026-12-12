@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Ambulance, PhoneCall, AlertTriangle, ShieldAlert, HeartPulse, Radio } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { api } from '../services/api';
 
 interface EmergencyRequest {
   id: string;
@@ -28,29 +29,42 @@ export const EmergencyTraumaDesk: React.FC = () => {
     { unit: 'CareFlow BLS Unit-03', base: 'West Outpatient Clinic', driver: 'Manoj T.', doctorOnboard: 'EMT Staff Nurse Anjali', status: 'AVAILABLE' },
   ]);
 
-  const handleTriggerSOS = (e: React.FormEvent) => {
+  const handleTriggerSOS = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
-      setActiveSOS({
-        id: `SOS-TRAUMA-${Date.now().toString().slice(-5)}`,
-        patientName,
+    try {
+      const res = await api.post('/emergency/dispatch', {
+        callerName: patientName,
         phone,
-        emergencyType,
         location: pickupAddress,
-        status: 'DISPATCHED',
-        etaMinutes: 8,
-        ambulanceUnit: 'CareFlow Advanced Cardiac Life Support (ALS-01)',
+        emergencyType,
+        severity: 'CRITICAL',
       });
 
-      confetti({
-        particleCount: 80,
-        spread: 80,
-        origin: { y: 0.5 },
-      });
-    }, 1200);
+      if (res.success && res.data) {
+        setActiveSOS({
+          id: res.data.dispatchCode,
+          patientName: res.data.callerName,
+          phone: res.data.phone,
+          emergencyType: res.data.emergencyType,
+          location: res.data.location,
+          status: res.data.status,
+          etaMinutes: res.data.etaMinutes,
+          ambulanceUnit: res.data.assignedUnit,
+        });
+
+        confetti({
+          particleCount: 80,
+          spread: 80,
+          origin: { y: 0.5 },
+        });
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

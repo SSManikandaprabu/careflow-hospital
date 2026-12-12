@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TestTube, Search, CheckCircle2, Clock } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { api } from '../services/api';
 
 interface LabTest {
   id: string;
@@ -31,6 +32,7 @@ export const DiagnosticsLab: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedTests, setSelectedTests] = useState<string[]>([]);
   const [bookedReceipt, setBookedReceipt] = useState<any | null>(null);
+  const [minDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [bookingDate, setBookingDate] = useState(() => new Date().toISOString().split('T')[0]);
 
   const toggleTest = (id: string) => {
@@ -50,22 +52,40 @@ export const DiagnosticsLab: React.FC = () => {
     return sum + (item ? item.priceINR : 0);
   }, 0);
 
-  const handleConfirmBooking = () => {
+  const handleConfirmBooking = async () => {
     if (selectedTests.length === 0) return;
 
-    setBookedReceipt({
-      orderId: `LAB-ORD-${Date.now().toString().slice(-6)}`,
-      date: bookingDate,
-      tests: LAB_CATALOG.filter((t) => selectedTests.includes(t.id)),
-      totalINR: totalAmount,
-      sampleCollectionRoom: 'Diagnostic Central Lab Counter #2 (Ground Floor)',
-    });
+    const chosenTests = LAB_CATALOG.filter((t) => selectedTests.includes(t.id));
+    try {
+      const res = await api.post('/diagnostics/orders', {
+        patientName: 'Outpatient',
+        bookingDate,
+        tests: chosenTests.map((t) => ({
+          id: t.id,
+          name: t.name,
+          category: t.department,
+          priceINR: t.priceINR,
+        })),
+        totalAmount,
+      });
 
-    confetti({
-      particleCount: 60,
-      spread: 60,
-      origin: { y: 0.6 },
-    });
+      const orderId = res.success && res.data?.orderNumber ? res.data.orderNumber : `LAB-ORD-${Date.now().toString().slice(-6)}`;
+      setBookedReceipt({
+        orderId,
+        date: bookingDate,
+        tests: chosenTests,
+        totalINR: totalAmount,
+        sampleCollectionRoom: 'Diagnostic Central Lab Counter #2 (Ground Floor)',
+      });
+
+      confetti({
+        particleCount: 60,
+        spread: 60,
+        origin: { y: 0.6 },
+      });
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
@@ -179,7 +199,7 @@ export const DiagnosticsLab: React.FC = () => {
               <label className="text-xs font-semibold text-slate-700 block mb-1">Appointment Date</label>
               <input
                 type="date"
-                min={new Date().toISOString().split('T')[0]}
+                min={minDate}
                 value={bookingDate}
                 onChange={(e) => setBookingDate(e.target.value)}
                 className="w-full border border-slate-200 rounded-xl p-2 text-xs outline-none focus:ring-2 focus:ring-teal-500"

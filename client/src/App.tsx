@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import {
   Stethoscope,
   Calendar,
@@ -17,18 +17,19 @@ import {
   FileText
 } from 'lucide-react';
 import { DoctorBooking } from './components/DoctorBooking';
-import { LiveQueueTracker } from './components/LiveQueueTracker';
-import { DoctorPortal } from './components/DoctorPortal';
-import { AdminDashboard } from './components/AdminDashboard';
-import { PatientPortal } from './components/PatientPortal';
-import { WaitingHallKiosk } from './components/WaitingHallKiosk';
-import { TeleconsultRoom } from './components/TeleconsultRoom';
-import { PharmacyDispenser } from './components/PharmacyDispenser';
-import { DiagnosticsLab } from './components/DiagnosticsLab';
-import { EmergencyTraumaDesk } from './components/EmergencyTraumaDesk';
-import { AISymptomTriage } from './components/AISymptomTriage';
 import { FloatingAIChat } from './components/FloatingAIChat';
 import { AuthModal } from './components/AuthModal';
+
+const LiveQueueTracker = lazy(() => import('./components/LiveQueueTracker').then((m) => ({ default: m.LiveQueueTracker })));
+const DoctorPortal = lazy(() => import('./components/DoctorPortal').then((m) => ({ default: m.DoctorPortal })));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
+const PatientPortal = lazy(() => import('./components/PatientPortal').then((m) => ({ default: m.PatientPortal })));
+const WaitingHallKiosk = lazy(() => import('./components/WaitingHallKiosk').then((m) => ({ default: m.WaitingHallKiosk })));
+const TeleconsultRoom = lazy(() => import('./components/TeleconsultRoom').then((m) => ({ default: m.TeleconsultRoom })));
+const PharmacyDispenser = lazy(() => import('./components/PharmacyDispenser').then((m) => ({ default: m.PharmacyDispenser })));
+const DiagnosticsLab = lazy(() => import('./components/DiagnosticsLab').then((m) => ({ default: m.DiagnosticsLab })));
+const EmergencyTraumaDesk = lazy(() => import('./components/EmergencyTraumaDesk').then((m) => ({ default: m.EmergencyTraumaDesk })));
+const AISymptomTriage = lazy(() => import('./components/AISymptomTriage').then((m) => ({ default: m.AISymptomTriage })));
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
@@ -415,35 +416,37 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {activeTab === 'booking' && (
-          <DoctorBooking token={token} onBookingComplete={() => setActiveTab('my-visits')} />
-        )}
-        {activeTab === 'queue' && <LiveQueueTracker />}
-        {activeTab === 'ai-triage' && (
-          <AISymptomTriage onSelectDepartment={() => setActiveTab('booking')} />
-        )}
-        {activeTab === 'kiosk' && <WaitingHallKiosk />}
-        {activeTab === 'teleconsult' && (
-          <TeleconsultRoom
-            doctorName="Dr. Marcus Vance"
-            patientName={user ? `${user.firstName} ${user.lastName}` : 'Guest Patient'}
-            roomNumber="TeleConsult Suite 302"
-            onEndCall={() => setActiveTab('my-visits')}
-          />
-        )}
-        {activeTab === 'pharmacy' && <PharmacyDispenser />}
-        {activeTab === 'diagnostics' && <DiagnosticsLab />}
-        {activeTab === 'emergency' && <EmergencyTraumaDesk />}
-        {activeTab === 'my-visits' && (
-          <PatientPortal token={token || ''} onNavigateToBooking={() => setActiveTab('booking')} />
-        )}
-        {activeTab === 'doctor' && user?.role === 'DOCTOR' && (
-          <DoctorPortal user={user} token={token || ''} />
-        )}
-        {activeTab === 'admin' && user?.role === 'ADMIN' && (
-          <AdminDashboard token={token || ''} />
-        )}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
+        <Suspense fallback={<div className="py-12 text-center text-sm text-slate-500">Loading clinical module...</div>}>
+          {activeTab === 'booking' && (
+            <DoctorBooking token={token} onBookingComplete={() => setActiveTab('my-visits')} />
+          )}
+          {activeTab === 'queue' && <LiveQueueTracker />}
+          {activeTab === 'ai-triage' && (
+            <AISymptomTriage onSelectDepartment={() => setActiveTab('booking')} />
+          )}
+          {activeTab === 'kiosk' && <WaitingHallKiosk />}
+          {activeTab === 'teleconsult' && (
+            <TeleconsultRoom
+              doctorName="Dr. Marcus Vance"
+              patientName={user ? `${user.firstName} ${user.lastName}` : 'Guest Patient'}
+              roomNumber="TeleConsult Suite 302"
+              onEndCall={() => setActiveTab('my-visits')}
+            />
+          )}
+          {activeTab === 'pharmacy' && <PharmacyDispenser />}
+          {activeTab === 'diagnostics' && <DiagnosticsLab />}
+          {activeTab === 'emergency' && <EmergencyTraumaDesk />}
+          {activeTab === 'my-visits' && (
+            <PatientPortal token={token || ''} onNavigateToBooking={() => setActiveTab('booking')} />
+          )}
+          {activeTab === 'doctor' && user?.role === 'DOCTOR' && (
+            <DoctorPortal user={user} token={token || ''} />
+          )}
+          {activeTab === 'admin' && user?.role === 'ADMIN' && (
+            <AdminDashboard token={token || ''} />
+          )}
+        </Suspense>
       </main>
 
       {/* Floating AI Clinical Triage Chat Widget */}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Volume2, VolumeX, Maximize2, Radio, BellRing, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
@@ -8,13 +8,26 @@ export const WaitingHallKiosk: React.FC = () => {
   const [queues, setQueues] = useState<{ [docId: string]: any }>({});
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastAnnouncement, setLastAnnouncement] = useState<string>('');
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  const fetchActiveRooms = useCallback(async () => {
+    const res = await api.get('/doctors');
+    if (res.success) {
+      setDoctors(res.data);
+      for (const doc of res.data) {
+        const qRes = await api.get(`/queue/doctor/${doc.id}`);
+        if (qRes.success) {
+          setQueues((prev) => ({ ...prev, [doc.id]: qRes.data }));
+        }
+      }
+    }
+  }, []);
 
   useEffect(() => {
     fetchActiveRooms();
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [fetchActiveRooms]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -43,20 +56,7 @@ export const WaitingHallKiosk: React.FC = () => {
       socket.off('queue_updated', handleUpdate);
       socket.off('global_queue_updated', handleUpdate);
     };
-  }, [soundEnabled]);
-
-  const fetchActiveRooms = async () => {
-    const res = await api.get('/doctors');
-    if (res.success) {
-      setDoctors(res.data);
-      for (const doc of res.data) {
-        const qRes = await api.get(`/queue/doctor/${doc.id}`);
-        if (qRes.success) {
-          setQueues((prev) => ({ ...prev, [doc.id]: qRes.data }));
-        }
-      }
-    }
-  };
+  }, [soundEnabled, fetchActiveRooms]);
 
   const toggleFullScreen = () => {
     if (!document.fullscreenElement) {
