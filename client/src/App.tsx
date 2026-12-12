@@ -416,7 +416,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Viewport */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 md:pb-24">
         <Suspense fallback={<div className="py-12 text-center text-sm text-slate-500">Loading clinical module...</div>}>
           {activeTab === 'booking' && (
             <DoctorBooking token={token} onBookingComplete={() => setActiveTab('my-visits')} />
@@ -451,6 +451,68 @@ export const App: React.FC = () => {
 
       {/* Floating AI Clinical Triage Chat Widget */}
       <FloatingAIChat onBookSpecialist={() => setActiveTab('booking')} />
+
+      {/* Sticky Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 flex items-center justify-around px-1 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+      >
+        <button
+          onClick={() => { setActiveTab('booking'); setMobileMenuOpen(false); }}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold transition ${
+            activeTab === 'booking' ? 'text-sky-600 bg-sky-50' : 'text-slate-600'
+          }`}
+        >
+          <Calendar className="w-5 h-5" />
+          <span>Book</span>
+        </button>
+
+        <button
+          onClick={() => { setActiveTab('queue'); setMobileMenuOpen(false); }}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold transition ${
+            activeTab === 'queue' ? 'text-sky-600 bg-sky-50' : 'text-slate-600'
+          }`}
+        >
+          <Activity className="w-5 h-5" />
+          <span>Queue</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setMobileMenuOpen(false);
+            if (!user) setShowAuthModal(true);
+            else if (user.role === 'DOCTOR') setActiveTab('doctor');
+            else if (user.role === 'ADMIN') setActiveTab('admin');
+            else setActiveTab('my-visits');
+          }}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold transition ${
+            ['my-visits', 'doctor', 'admin'].includes(activeTab) ? 'text-sky-600 bg-sky-50' : 'text-slate-600'
+          }`}
+        >
+          <UserIcon className="w-5 h-5" />
+          <span>{user ? (user.role === 'DOCTOR' ? 'Suite' : user.role === 'ADMIN' ? 'Admin' : 'Visits') : 'Sign In'}</span>
+        </button>
+
+        <button
+          onClick={() => { setActiveTab('emergency'); setMobileMenuOpen(false); }}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-bold transition ${
+            activeTab === 'emergency' ? 'text-white bg-red-600' : 'text-red-600'
+          }`}
+        >
+          <AlertTriangle className="w-5 h-5" />
+          <span>SOS 108</span>
+        </button>
+
+        <button
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold transition ${
+            mobileMenuOpen ? 'text-sky-600 bg-sky-50' : 'text-slate-600'
+          }`}
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          <span>More</span>
+        </button>
+      </nav>
 
       {/* Auth Modal */}
       {showAuthModal && (

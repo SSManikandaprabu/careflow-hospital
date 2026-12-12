@@ -371,7 +371,7 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
             setIsOpen(true);
             setUnreadCount(0);
           }}
-          className="fixed bottom-6 right-6 z-30 bg-gradient-to-r from-sky-600 via-indigo-600 to-blue-700 text-white p-4 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 border-2 border-white/20 ring-4 ring-sky-500/20"
+          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-30 bg-gradient-to-r from-sky-600 via-indigo-600 to-blue-700 text-white p-3.5 md:p-4 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3 border-2 border-white/20 ring-4 ring-sky-500/20"
         >
           <div className="relative">
             <Bot className="w-6 h-6 animate-pulse" />
@@ -388,10 +388,10 @@ export const FloatingAIChat: React.FC<FloatingAIChatProps> = ({ onBookSpecialist
       {/* Floating Interactive Chat Modal */}
       {isOpen && (
         <div
-          className={`fixed bottom-6 right-6 z-50 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-200 ease-out ${
+          className={`fixed bottom-20 right-3 md:bottom-6 md:right-6 z-50 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-200 ease-out ${
             isMinimized
-              ? 'w-80 h-16'
-              : 'w-[94vw] sm:w-[440px] h-[600px] max-h-[88vh]'
+              ? 'w-72 sm:w-80 h-16'
+              : 'w-[calc(100vw-1.5rem)] sm:w-[440px] h-[72vh] sm:h-[600px] max-h-[82vh]'
           }`}
         >
           {/* Header */}

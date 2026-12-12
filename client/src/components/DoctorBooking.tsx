@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, Calendar, MapPin, CheckCircle, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { api } from '../services/api';
 import { PaymentCheckoutModal } from './PaymentCheckoutModal';
@@ -24,6 +24,7 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
   const [consultationType, setConsultationType] = useState('IN_PERSON');
   
   const [minDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const slotPickerRef = useRef<HTMLDivElement>(null);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -200,7 +201,14 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
               return (
                 <div
                   key={doc.id}
-                  onClick={() => setSelectedDoctor(doc)}
+                  onClick={() => {
+                    setSelectedDoctor(doc);
+                    if (window.innerWidth < 1024) {
+                      setTimeout(() => {
+                        slotPickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 80);
+                    }
+                  }}
                   className={`p-5 rounded-2xl border transition cursor-pointer relative bg-white ${
                     isSelected
                       ? 'border-sky-500 ring-2 ring-sky-500/20 shadow-md'
@@ -243,7 +251,7 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
         </div>
 
         {/* Interactive Booking Panel */}
-        <div className="lg:col-span-1">
+        <div ref={slotPickerRef} className="lg:col-span-1 scroll-mt-20">
           <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm sticky top-24">
             <h3 className="font-bold text-slate-900 text-base mb-1 flex items-center gap-2">
               <Calendar className="w-5 h-5 text-sky-600" /> Appointment Slot Picker
@@ -293,7 +301,7 @@ export const DoctorBooking: React.FC<DoctorBookingProps> = ({ token, onBookingCo
                             type="button"
                             disabled={!slot.isAvailable}
                             onClick={() => setSelectedSlot(slot.time)}
-                            className={`py-1.5 px-1 text-xs rounded-lg font-medium transition text-center ${
+                            className={`py-2.5 sm:py-1.5 px-1 text-xs rounded-lg font-medium transition text-center ${
                               !slot.isAvailable
                                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed line-through'
                                 : isChosen
