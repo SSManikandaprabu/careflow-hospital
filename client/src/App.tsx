@@ -71,7 +71,7 @@ export const App: React.FC = () => {
   const isHospitalServiceActive = ['kiosk', 'teleconsult', 'pharmacy', 'diagnostics'].includes(activeTab);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col font-sans overflow-x-hidden">
       {/* Sleek Enterprise Top Navigation Bar */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -86,7 +86,7 @@ export const App: React.FC = () => {
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-black text-slate-900 text-lg tracking-tight">CareFlow</span>
-                <span className="text-[9px] uppercase font-extrabold bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded tracking-wider">
+                <span className="text-[9px] uppercase font-extrabold bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded tracking-wider whitespace-nowrap">
                   Health OS
                 </span>
               </div>
@@ -265,7 +265,7 @@ export const App: React.FC = () => {
             {/* Highlighted Emergency SOS Pill */}
             <button
               onClick={() => setActiveTab('emergency')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition flex items-center gap-1.5 border ${
+              className={`hidden sm:flex px-3 py-1.5 rounded-xl text-xs font-black transition items-center gap-1.5 border whitespace-nowrap ${
                 activeTab === 'emergency'
                   ? 'bg-red-600 text-white border-red-600 shadow-md shadow-red-500/20'
                   : 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
@@ -297,7 +297,7 @@ export const App: React.FC = () => {
             ) : (
               <button
                 onClick={() => setShowAuthModal(true)}
-                className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5"
+                className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"
               >
                 <UserIcon className="w-3.5 h-3.5" /> Sign In
               </button>
