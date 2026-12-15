@@ -1,13 +1,5 @@
 # 🏥 CareFlow™ — Intelligent Clinical Workflow & Real-Time Patient Queue Orchestration
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2563eb?style=for-the-badge&logo=github)](https://ssmanikandaprabu.github.io/careflow-hospital/)
-[![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![Node.js](https://img.shields.io/badge/Backend-Node.js%20%2F%20Express-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Prisma](https://img.shields.io/badge/ORM-Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![Socket.io](https://img.shields.io/badge/Realtime-Socket.io-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
-[![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-
 > **CareFlow** bridges the communication divide between outpatients, clinical staff, and hospital administration through real-time queue orchestration, dynamic doctor scheduling, live consultation desks, and instant room-call notifications.
 
 ---
@@ -84,6 +76,6 @@ npm run dev
 
 ## 👤 Author
 
-**S.S. Manikanda Prabu** (`@SSManikandaprabu`)  
+**S.S. Manikanda Prabu** (`@SSManikandaprabu`)
 - 🌐 Live Demo: [ssmanikandaprabu.github.io/careflow-hospital](https://ssmanikandaprabu.github.io/careflow-hospital/)
 - 🛠 GitHub: [SSManikandaprabu](https://github.com/SSManikandaprabu)
